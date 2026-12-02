@@ -27,6 +27,63 @@
   color: var(--p-amber);
 }
 
+/* 區域徽章（與 LINE Flex 卡片 6 區域色系一致） */
+.region-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.region-badge--sm {
+  padding: 2px 8px;
+  font-size: 0.72rem;
+}
+
+.region-badge.is-north {
+  background: #dbeafe;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+.region-badge.is-central {
+  background: #ecfccb;
+  color: #3f6212;
+  border-color: #d9f99d;
+}
+
+.region-badge.is-south {
+  background: #ffedd5;
+  color: #c2410c;
+  border-color: #fed7aa;
+}
+
+.region-badge.is-east {
+  background: #cffafe;
+  color: #0e7490;
+  border-color: #a5f3fc;
+}
+
+.region-badge.is-island {
+  background: #f3e8ff;
+  color: #7e22ce;
+  border-color: #e9d5ff;
+}
+
+.region-badge.is-overseas {
+  background: #fce7f3;
+  color: #be185d;
+  border-color: #fbcfe8;
+}
+
 .host-chip-inline {
   font-size: 0.84rem;
   color: var(--p-action);
@@ -64,7 +121,8 @@
     inset 0 -1px 0 rgba(255, 255, 255, 0.36);
 }
 
-.detail-drawer .drawer-header .status-pill {
+.detail-drawer .drawer-header .status-pill,
+.detail-drawer .drawer-header .region-badge {
   border-radius: 999px;
   min-height: 32px;
   padding: 4px 13px;
@@ -124,7 +182,8 @@
     gap: 6px;
   }
   .detail-drawer .drawer-header .meta-pill,
-  .detail-drawer .drawer-header .status-pill {
+  .detail-drawer .drawer-header .status-pill,
+  .detail-drawer .drawer-header .region-badge {
     font-size: 0.74rem;
     padding: 3px 9px;
     min-height: 28px;
@@ -1266,6 +1325,15 @@
   flex-shrink: 0;
 }
 
+.history-row-badges,
+.card-meta-badges {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .card-meta-top {
   display: flex;
   justify-content: space-between;
@@ -1316,6 +1384,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   padding-bottom: 12px;
   margin-bottom: 14px;
   border-bottom: 1px solid var(--line);
@@ -1323,7 +1392,8 @@
 
 .pane-meta-left {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
   align-items: center;
 }
 

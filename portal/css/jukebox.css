@@ -266,11 +266,22 @@
   margin-bottom: 12px;
 }
 
+.jb-top-badges {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
 .jb-track-id {
   font-family: var(--font-mono);
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--p-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .jb-status-badge {

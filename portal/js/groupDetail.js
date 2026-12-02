@@ -62,6 +62,8 @@ window.PortalGroupDetail = (function() {
         document.getElementById('gdJoinedList').innerHTML = '';
         const remindEl = document.getElementById('gdRemindBanner');
         if (remindEl) remindEl.style.display = 'none';
+        const regionEl = document.getElementById('gdRegionBadge');
+        if (regionEl) regionEl.style.display = 'none';
 
         setDetailLoading(true);
         forceScrollTop();
@@ -173,6 +175,10 @@ window.PortalGroupDetail = (function() {
         if (statusEl) {
             statusEl.textContent = isFull ? '已額滿' : '開放報名';
             statusEl.className = 'status-pill ' + (isFull ? 'is-early' : 'is-done');
+        }
+        const regionEl = document.getElementById('gdRegionBadge');
+        if (regionEl && window.PortalApi && window.PortalApi.applyRegionBadgeEl) {
+            window.PortalApi.applyRegionBadgeEl(regionEl, window.PortalApi.resolveGroupRegion(g));
         }
         const gdPanel = document.querySelector('#groupDetailOverlay .detail-drawer');
         if (gdPanel && window.PortalApi && window.PortalApi.syncDetailDrawerOffset) {

@@ -265,7 +265,9 @@ window.PortalJukebox = (function() {
             const contentMatch = stripHtmlToText(g.content).toLowerCase().includes(q);
             const locNameMatch = g.locationName && String(g.locationName).toLowerCase().includes(q);
             const locAddrMatch = g.locationAddress && String(g.locationAddress).toLowerCase().includes(q);
-            return Boolean(titleMatch || contentMatch || locNameMatch || locAddrMatch);
+            const regionStr = window.PortalApi.resolveGroupRegion(g);
+            const regionMatch = regionStr && regionStr.toLowerCase().includes(q);
+            return Boolean(titleMatch || contentMatch || locNameMatch || locAddrMatch || regionMatch);
         });
     }
 
@@ -299,7 +301,7 @@ window.PortalJukebox = (function() {
                 const emptyDesc = Store.groups.length === 0
                     ? '點選「＋ 發起揪團」成為第一個開團的主揪吧！'
                     : (hasSearch
-                        ? '試著更換標題、內文或地點關鍵字，或清除搜尋顯示全部。'
+                        ? '試著更換標題、內文、地點或區域關鍵字，或清除搜尋顯示全部。'
                         : (currentFilter !== 'all' && !Store.currentUserId ? '登入 LINE 後即可篩選您參加或主揪的揪團。' : '試著切換其他篩選標籤或發起一個新揪團。'));
                 emptyEl.innerHTML = `
                     <div class="empty-emoji">${Store.groups.length === 0 ? '🎪' : '🔍'}</div>
@@ -400,6 +402,8 @@ window.PortalJukebox = (function() {
 
         filteredGroups.forEach((g, idx) => {
             const badge = getStatusBadge(g);
+            const region = window.PortalApi.resolveGroupRegion(g);
+            const regionBadgeHtml = window.PortalApi.renderRegionBadgeHtml(region);
             const joined = Array.isArray(g.joinedList) ? g.joinedList : [];
             const waitlist = Array.isArray(g.waitlist) ? g.waitlist : [];
             const curCount = joined.length;
@@ -434,7 +438,10 @@ window.PortalJukebox = (function() {
                     <div>
                         <div class="jb-top">
                             <span class="jb-track-id">${trackNum} / ${totalStr}</span>
-                            ${badge && badge.text ? `<span class="jb-status-badge ${badge.cls}">${escapeHtml(badge.text)}</span>` : ''}
+                            <div class="jb-top-badges">
+                                ${regionBadgeHtml}
+                                ${badge && badge.text ? `<span class="jb-status-badge ${badge.cls}">${escapeHtml(badge.text)}</span>` : ''}
+                            </div>
                         </div>
                         <h2 class="jb-title">${escapeHtml(g.title || '揪團活動')}</h2>
                         <div class="jb-meta-panel">

@@ -234,10 +234,150 @@ window.PortalApi = (function() {
         requestAnimationFrame(apply);
     }
 
+    const GROUP_REGION_META = {
+        '北部': { cls: 'is-north', bg: '#dbeafe', color: '#1d4ed8' },
+        '中部': { cls: 'is-central', bg: '#ecfccb', color: '#3f6212' },
+        '南部': { cls: 'is-south', bg: '#ffedd5', color: '#c2410c' },
+        '東部': { cls: 'is-east', bg: '#cffafe', color: '#0e7490' },
+        '離島': { cls: 'is-island', bg: '#f3e8ff', color: '#7e22ce' },
+        '國外': { cls: 'is-overseas', bg: '#fce7f3', color: '#be185d' }
+    };
+
+    /**
+     * 依據地點資訊 (locObj: { name, address } 或字串) 判定所屬區域：
+     * 北部（基北北桃竹宜）、中部（苗中彰投雲）、南部（嘉南高屏）、東部（花東）、離島（澎金馬及琉球/綠島/蘭嶼）、國外；無地點回傳 ''
+     */
+    function detectGroupRegion(locObj, countryCode) {
+        if (!locObj) return '';
+        const address = (typeof locObj === 'object' ? String(locObj.address || '') : String(locObj)).trim();
+        const name = (typeof locObj === 'object' ? String(locObj.name || '') : '').trim();
+        if (!address && !name) return '';
+
+        const cleanCountry = String(countryCode || '').trim().toUpperCase();
+        if (cleanCountry && cleanCountry !== 'TW') {
+            return '國外';
+        }
+
+        const mapTwCityToRegion = (cityToken, fullText) => {
+            const c = String(cityToken || '').replace(/臺/g, '台').replace(/县/g, '縣').replace(/门/g, '門').replace(/连/g, '連').replace(/兰/g, '蘭').replace(/义/g, '義').replace(/东/g, '東').replace(/莲/g, '蓮');
+            if (/澎湖|金門|連江|馬祖/.test(c)) return '離島';
+            if (/屏東/.test(c)) {
+                if (/琉球[鄉乡]|小琉球/i.test(fullText)) return '離島';
+                return '南部';
+            }
+            if (/台東/.test(c)) {
+                if (/綠島|绿岛|蘭嶼|兰屿/i.test(fullText)) return '離島';
+                return '東部';
+            }
+            if (/基隆|台北|新北|桃園|新竹|宜蘭/.test(c)) return '北部';
+            if (/苗栗|台中|彰化|南投|雲林/.test(c)) return '中部';
+            if (/嘉義|台南|高雄/.test(c)) return '南部';
+            if (/花蓮/.test(c)) return '東部';
+            return '';
+        };
+
+        const matchEnglishTwRegion = (text) => {
+            if (/\b(?:Penghu|Kinmen|Lienchiang|Matsu|Xiaoliuqiu|Liuqiu|Ludao|Green\s+Island|Lanyu|Orchid\s+Island)\b/i.test(text)) return '離島';
+            if (/\b(?:Keelung|New\s+Taipei|Taipei|Taoyuan|Hsinchu|Yilan|Ilan)\b/i.test(text)) return '北部';
+            if (/\b(?:Miaoli|Taichung|Changhua|Nantou|Yunlin)\b/i.test(text)) return '中部';
+            if (/\b(?:Chiayi|Tainan|Kaohsiung|Pingtung)\b/i.test(text)) return '南部';
+            if (/\b(?:Hualien|Taitung)\b/i.test(text)) return '東部';
+            return '';
+        };
+
+        const twAdminCityPattern = '([台臺]北[市縣]?|新北市|基隆市|桃園[市縣]|新竹[市縣]|宜蘭[縣县]|宜兰[縣县]|苗栗[縣县]|[台臺]中[市縣]|彰化[縣县]|南投[縣县]|雲林[縣县]|云林[縣县]|嘉義[市縣]|嘉义[市縣]|[台臺]南[市縣]|高雄[市縣]|屏東[縣县]|屏东[縣县]|花蓮[縣县]|花莲[縣县]|[台臺][東东][縣县]|澎湖[縣县]|金[門门][縣县]|[連连]江[縣县])';
+        const combinedText = address + ' ' + name;
+
+        if (address) {
+            const prefixRegex = new RegExp('^(?:\\d{3,6}[\\s,，]*)?(?:(?:[台臺][灣彎]|Taiwan)[\\s,，]*)?' + twAdminCityPattern, 'i');
+            const prefixMatch = address.match(prefixRegex);
+            if (prefixMatch) {
+                const region = mapTwCityToRegion(prefixMatch[1], combinedText);
+                if (region) return region;
+            }
+
+            const strictCityRegex = new RegExp(twAdminCityPattern);
+            const strictMatch = address.match(strictCityRegex);
+            if (strictMatch) {
+                const region = mapTwCityToRegion(strictMatch[1], combinedText);
+                if (region) return region;
+            }
+
+            if (/(?:琉球[鄉乡]|小琉球|綠島[鄉乡]|绿岛[鄉乡]|蘭嶼[鄉乡]|兰屿[鄉乡]|馬祖)/.test(address)) {
+                return '離島';
+            }
+
+            const enAddrRegion = matchEnglishTwRegion(address);
+            if (enAddrRegion) return enAddrRegion;
+
+            if (!/(?:[台臺][灣彎]|Taiwan)/i.test(address)) {
+                return '國外';
+            }
+        }
+
+        if (name) {
+            const nameStrictMatch = name.match(new RegExp(twAdminCityPattern));
+            if (nameStrictMatch) {
+                const region = mapTwCityToRegion(nameStrictMatch[1], combinedText);
+                if (region) return region;
+            }
+            if (/(?:澎湖|金門|金门|連江|连江|馬祖|小琉球|琉球[鄉乡]|綠島|绿岛|蘭嶼|兰屿)(?![街路巷弄段道])/.test(name)) return '離島';
+            if (/(?:基隆|[台臺]北|新北|桃園|新竹|宜蘭|宜兰)(?![街路巷弄段道])/.test(name)) return '北部';
+            if (/(?:苗栗|[台臺]中|彰化|南投|雲林|云林)(?![街路巷弄段道])/.test(name)) return '中部';
+            if (/(?:嘉義|嘉义|[台臺]南|高雄|屏東|屏东)(?![街路巷弄段道])/.test(name)) return '南部';
+            if (/(?:花蓮|花莲|[台臺][東东])(?![街路巷弄段道])/.test(name)) return '東部';
+
+            const enNameRegion = matchEnglishTwRegion(name);
+            if (enNameRegion) return enNameRegion;
+        }
+
+        if (/^(?:[台臺][灣彎]|Taiwan)$/i.test(address || name)) {
+            return '';
+        }
+        return '國外';
+    }
+
+    function resolveGroupRegion(item) {
+        if (!item || typeof item !== 'object') return '';
+        const saved = String(item.region || '').trim();
+        if (saved) return saved;
+        const name = String(item.locationName || '').trim();
+        const address = String(item.locationAddress || '').trim();
+        if (!name && !address) return '';
+        return detectGroupRegion({ name, address });
+    }
+
+    function getRegionBadgeClass(region) {
+        const meta = GROUP_REGION_META[String(region || '').trim()];
+        return meta ? meta.cls : '';
+    }
+
+    function renderRegionBadgeHtml(region, extraClass) {
+        const clean = String(region || '').trim();
+        if (!clean) return '';
+        const cls = ['region-badge', getRegionBadgeClass(clean), extraClass || ''].filter(Boolean).join(' ');
+        return `<span class="${cls}">${escapeHtml(clean)}</span>`;
+    }
+
+    function applyRegionBadgeEl(el, region, extraClass) {
+        if (!el) return;
+        const clean = String(region || '').trim();
+        if (!clean) {
+            el.textContent = '';
+            el.className = ['region-badge', extraClass || ''].filter(Boolean).join(' ');
+            el.style.display = 'none';
+            return;
+        }
+        el.textContent = clean;
+        el.className = ['region-badge', getRegionBadgeClass(clean), extraClass || ''].filter(Boolean).join(' ');
+        el.style.display = 'inline-flex';
+    }
+
     return {
         PORTAL_LIFF_ID,
         GAS_ENDPOINTS,
         Store,
+        GROUP_REGION_META,
         extractQueryParam,
         callGasApi,
         escapeHtml,
@@ -248,6 +388,10 @@ window.PortalApi = (function() {
         findMemberById,
         formatSmartDateRange,
         updateNavSummary,
-        syncDetailDrawerOffset
+        syncDetailDrawerOffset,
+        detectGroupRegion,
+        resolveGroupRegion,
+        renderRegionBadgeHtml,
+        applyRegionBadgeEl
     };
 })();

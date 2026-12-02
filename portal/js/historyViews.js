@@ -220,6 +220,12 @@ window.PortalHistory = (function() {
         const endType = String(raw && raw.endType ? raw.endType : '').trim() || '已結束';
         const locRaw = String(raw && raw.location ? raw.location : '').replace(/\r\n?/g, '\n').trim();
         const locLines = locRaw ? locRaw.split('\n').map(l => l.trim()).filter(Boolean) : [];
+        const locationName = locLines[0] || '';
+        const locationAddress = locLines.slice(1).join(' ');
+        const region = String(raw && raw.region ? raw.region : '').trim()
+            || ((locationName || locationAddress) && window.PortalApi.detectGroupRegion
+                ? window.PortalApi.detectGroupRegion({ name: locationName, address: locationAddress })
+                : '');
 
         return {
             rowIndex: raw && raw.rowIndex ? parseInt(raw.rowIndex, 10) : 0,
@@ -229,7 +235,9 @@ window.PortalHistory = (function() {
             shortTime: startTime || (hostDate ? `發起 ${hostDate}` : '時間未記錄'),
             content, contentLower: content.toLowerCase(), title, titleLower: title.toLowerCase(), bodyText,
             joiners, joinersLower: joiners.map(j => j.toLowerCase()), endType,
-            locationName: locLines[0] || '', locationAddress: locLines.slice(1).join(' '),
+            locationName, locationAddress,
+            locationLower: (locationName + ' ' + locationAddress).toLowerCase(),
+            region, regionLower: region.toLowerCase(),
             albumFolderId: String(raw && raw.albumFolderId ? raw.albumFolderId : '').trim(),
             comments: normalizeGhComments(raw && raw.comments)
         };
@@ -321,7 +329,7 @@ window.PortalHistory = (function() {
             } else if (ghState.status !== 'all' && rec.endType !== ghState.status) {
                 continue;
             }
-            if (kwL && !rec.titleLower.includes(kwL) && !rec.contentLower.includes(kwL)) continue;
+            if (kwL && !rec.titleLower.includes(kwL) && !rec.contentLower.includes(kwL) && !rec.locationLower.includes(kwL) && !rec.regionLower.includes(kwL)) continue;
 
             let mHost = false, mJoin = false;
             if (mbL) {
@@ -382,6 +390,8 @@ window.PortalHistory = (function() {
             const totalFloors = Array.isArray(rec.comments) ? rec.comments.length : 0;
             const commentBadge = totalFloors > 0 ? `<span data-gh-cmt-count="${escapeHtml(rec.rowKey)}"> · 💬 ${totalFloors}</span>` : `<span data-gh-cmt-count="${escapeHtml(rec.rowKey)}"></span>`;
             const albumBadge = `<span data-gh-album-badge="${escapeHtml(rec.rowKey)}">${rec.albumFolderId ? ' · 📷 相簿' : ''}</span>`;
+            const regionBadgeHtml = window.PortalApi.renderRegionBadgeHtml(rec.region);
+            const regionBadgeSmHtml = window.PortalApi.renderRegionBadgeHtml(rec.region, 'region-badge--sm');
 
             if (isCompact) {
                 html += `
@@ -390,14 +400,20 @@ window.PortalHistory = (function() {
                             <div class="history-row-title">${highlight(rec.title, ghState.keyword)}</div>
                             <div class="history-row-sub mono">${escapeHtml(rec.shortTime)} · 主揪 ${escapeHtml(rec.host)} · ${rec.joiners.length}人${commentBadge}${albumBadge}</div>
                         </div>
-                        <span class="status-pill ${isEarly ? 'is-early' : 'is-done'}">${escapeHtml(rec.endType)}</span>
+                        <div class="history-row-badges">
+                            ${regionBadgeSmHtml}
+                            <span class="status-pill ${isEarly ? 'is-early' : 'is-done'}">${escapeHtml(rec.endType)}</span>
+                        </div>
                     </div>`;
             } else {
                 html += `
                     <article class="history-card ${sel ? 'is-selected' : ''}" data-gh-pos="${pos}" onclick="PortalHistory.selectGhItem(${pos})">
                         <div class="card-meta-top">
                             <span class="mono meta-pill">📅 ${escapeHtml(rec.shortTime)}</span>
-                            <span class="status-pill ${isEarly ? 'is-early' : 'is-done'}">${escapeHtml(rec.endType)}</span>
+                            <div class="card-meta-badges">
+                                ${regionBadgeHtml}
+                                <span class="status-pill ${isEarly ? 'is-early' : 'is-done'}">${escapeHtml(rec.endType)}</span>
+                            </div>
                         </div>
                         <div class="history-card-title">${highlight(rec.title, ghState.keyword)}</div>
                         <div class="history-card-snippet">${highlight(rec.bodyText || '（無額外內文）', ghState.keyword)}</div>
@@ -791,6 +807,10 @@ window.PortalHistory = (function() {
         const stEl = document.getElementById(`${prefix}Status`);
         stEl.textContent = rec.endType;
         stEl.className = `status-pill ${isEarly ? 'is-early' : 'is-done'}`;
+        const regEl = document.getElementById(`${prefix}Region`);
+        if (regEl && window.PortalApi && window.PortalApi.applyRegionBadgeEl) {
+            window.PortalApi.applyRegionBadgeEl(regEl, rec.region);
+        }
         document.getElementById(`${prefix}Title`).innerHTML = highlight(rec.title, ghState.keyword);
         const timeEl = document.getElementById(`${prefix}ActivityTime`);
         if (timeEl) {

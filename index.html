@@ -16,8 +16,8 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
 
     <link rel="stylesheet" href="./portal/css/portal.css?v=20261127">
-    <link rel="stylesheet" href="./portal/css/jukebox.css">
-    <link rel="stylesheet" href="./portal/css/views.css?v=20261127c">
+    <link rel="stylesheet" href="./portal/css/jukebox.css?v=20261202">
+    <link rel="stylesheet" href="./portal/css/views.css?v=20261202">
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
@@ -127,7 +127,7 @@
                 <div class="jukebox-toolbar-left">
                     <div class="input-wrap jukebox-search-wrap">
                         <span class="input-icon" aria-hidden="true">🔍</span>
-                        <input type="text" inputmode="search" enterkeyhint="search" id="jukeboxSearchInput" class="field-input" placeholder="搜尋揪團標題、內文或地點" autocomplete="off" aria-label="搜尋揪團標題、內文或地點">
+                        <input type="text" inputmode="search" enterkeyhint="search" id="jukeboxSearchInput" class="field-input" placeholder="搜尋揪團標題、內文、地點或區域" autocomplete="off" aria-label="搜尋揪團標題、內文、地點或區域">
                         <button type="button" id="clearJukeboxSearchBtn" class="btn-clear-field" onclick="PortalJukebox.clearSearch()" aria-label="清除搜尋">✕</button>
                     </div>
                     <div class="filter-tabs tabs" id="jukeboxFilterTabs" role="tablist" aria-label="揪團篩選條件">
@@ -263,7 +263,7 @@
                 <div class="search-grid-2">
                     <div class="input-wrap">
                         <span class="input-icon" aria-hidden="true">🔍</span>
-                        <input type="text" inputmode="search" enterkeyhint="search" id="ghKeywordInput" class="field-input" placeholder="搜尋標題或內文關鍵字" autocomplete="off" aria-label="搜尋標題或內文關鍵字">
+                        <input type="text" inputmode="search" enterkeyhint="search" id="ghKeywordInput" class="field-input" placeholder="搜尋標題、內文、地點或區域" autocomplete="off" aria-label="搜尋標題、內文、地點或區域">
                         <button type="button" id="ghClearKeywordBtn" class="btn-clear-field" aria-label="清除關鍵字">✕</button>
                     </div>
                     <div class="input-wrap">
@@ -314,6 +314,7 @@
                             <div class="pane-meta-left">
                                 <span id="ghPaneTime" class="mono meta-pill"></span>
                                 <span id="ghPaneStatus" class="status-pill"></span>
+                                <span id="ghPaneRegion" class="region-badge" style="display: none;"></span>
                             </div>
                             <span class="mono pane-kbd">↑ ↓ 切換</span>
                         </div>
@@ -607,6 +608,7 @@
         <div class="drawer-header">
             <div class="drawer-header__meta">
                 <span class="status-pill" id="gdStatusBadge">進行中</span>
+                <span class="region-badge" id="gdRegionBadge" style="display: none;"></span>
             </div>
             <button type="button" id="gdCloseBtn" class="icon-close-btn" onclick="PortalGroupDetail.close()" aria-label="關閉詳情">✕</button>
         </div>
@@ -887,6 +889,7 @@
             <div class="drawer-header__meta">
                 <span id="ghSheetTime" class="mono meta-pill"></span>
                 <span id="ghSheetStatus" class="status-pill"></span>
+                <span id="ghSheetRegion" class="region-badge" style="display: none;"></span>
             </div>
             <button type="button" class="icon-close-btn" onclick="PortalHistory.closeGhSheet()" aria-label="關閉詳情">✕</button>
         </div>
@@ -1148,17 +1151,17 @@
     </div>
 </div>
 
-<script src="./portal/js/api.js?v=20261124"></script>
+<script src="./portal/js/api.js?v=20261202"></script>
 <script src="./portal/js/auth.js"></script>
 <script src="./portal/js/profileModal.js"></script>
-<script src="./portal/js/jukebox.js"></script>
-<script src="./portal/js/groupDetail.js?v=20261124"></script>
+<script src="./portal/js/jukebox.js?v=20261202"></script>
+<script src="./portal/js/groupDetail.js?v=20261202"></script>
 <script src="./portal/js/groupForm.js"></script>
 <script src="./portal/js/membersView.js"></script>
-<script src="./portal/js/historyViews.js?v=20261127f"></script>
+<script src="./portal/js/historyViews.js?v=20261202"></script>
 <script src="./portal/js/albumViewer.js?v=20261127e"></script>
 <script src="./portal/js/albumsView.js?v=20261127b"></script>
-<script src="./portal/js/otherView.js"></script>
+<script src="./portal/js/otherView.js?v=20261202"></script>
 <script src="./portal/js/app.js?v=20261127c"></script>
 </body>
 </html>
