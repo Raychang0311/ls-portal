@@ -40,9 +40,19 @@ window.PortalApi = (function() {
         const stateStr = urlParams.get('liff.state');
         if (stateStr) {
             try {
-                const decoded = decodeURIComponent(stateStr);
-                const m = decoded.match(new RegExp('[?&]' + param + '=([^&#]+)'));
-                if (m) return m[1];
+                let normalizedState = stateStr;
+                if (!normalizedState.includes('=') && normalizedState.includes('%3D')) {
+                    normalizedState = decodeURIComponent(normalizedState);
+                }
+                const hashCut = normalizedState.indexOf('#');
+                if (hashCut !== -1) normalizedState = normalizedState.slice(0, hashCut);
+                const qIdx = normalizedState.indexOf('?');
+                const queryPart = qIdx !== -1 ? normalizedState.slice(qIdx + 1) : normalizedState.replace(/^[/?]+/, '');
+                if (queryPart) {
+                    const sParams = new URLSearchParams(queryPart);
+                    const sVal = sParams.get(param);
+                    if (sVal) return sVal;
+                }
             } catch (e) {}
         }
 

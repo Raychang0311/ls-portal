@@ -18,10 +18,22 @@ window.PortalApp = (function() {
         window.PortalJukebox.init();
         window.PortalMembers.init();
 
+        // 處理揪團大事記深層連結參數（如 ?tab=groupHistory&historyRow=123&historyKey=...）
+        const reqHistoryRow = extractQueryParam('historyRow') || extractQueryParam('rowIndex');
+        const reqHistoryKey = extractQueryParam('historyKey') || extractQueryParam('rowKey');
+        if ((reqHistoryRow || reqHistoryKey) && window.PortalHistory && window.PortalHistory.setPendingDeepLink) {
+            window.PortalHistory.setPendingDeepLink({
+                rowIndex: reqHistoryRow ? parseInt(reqHistoryRow, 10) : 0,
+                rowKey: reqHistoryKey || ''
+            });
+        }
+
         // 處理初始分頁 URL 參數（如 ?tab=members）
         const reqTab = extractQueryParam('tab') || (window.location.hash ? window.location.hash.replace('#', '').split('?')[0] : '');
         if (VALID_TABS.includes(reqTab)) {
             switchTab(reqTab, false);
+        } else if (reqHistoryRow || reqHistoryKey) {
+            switchTab('groupHistory', false);
         } else {
             switchTab('groups', false);
         }

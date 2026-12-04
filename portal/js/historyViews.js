@@ -15,6 +15,7 @@ window.PortalHistory = (function() {
     let ghSelectedPos = -1;
     let ghDesktopSplit = true;
     let ghIsAdmin = false;
+    let pendingGhDeepLink = null;
     const ghState = { keyword: '', memberQuery: '', memberScope: 'all', status: 'all', sortOrder: 'newest', viewMode: 'card' };
 
     let lhRecords = [];
@@ -48,7 +49,10 @@ window.PortalHistory = (function() {
     // =========================================================================
     function ensureGroupHistoryLoaded() {
         bindGhEvents();
-        if (Store.groupHistoryLoaded && ghRecords.length > 0) return;
+        if (Store.groupHistoryLoaded && ghRecords.length > 0) {
+            consumeGhDeepLink();
+            return;
+        }
         loadGroupHistory();
     }
 
@@ -265,6 +269,7 @@ window.PortalHistory = (function() {
             Store.groupHistory = ghRecords;
             Store.groupHistoryLoaded = true;
             applyGhFilters();
+            consumeGhDeepLink();
         }, err => {
             ghLoading = false;
             document.getElementById('ghLoading').style.display = 'none';
@@ -1104,6 +1109,61 @@ window.PortalHistory = (function() {
         document.body.style.overflow = '';
     }
 
+    function setPendingDeepLink(target) {
+        const rowIndex = target && target.rowIndex ? parseInt(target.rowIndex, 10) : 0;
+        const rowKey = target && target.rowKey ? String(target.rowKey).trim() : '';
+        if (!rowIndex && !rowKey) return;
+        pendingGhDeepLink = { rowIndex: isNaN(rowIndex) ? 0 : rowIndex, rowKey };
+        if (Store.groupHistoryLoaded && ghRecords.length > 0) {
+            consumeGhDeepLink();
+        }
+    }
+
+    function findGhFilteredPosByTarget(target) {
+        if (!target || !ghFiltered.length) return -1;
+        const targetRow = parseInt(target.rowIndex, 10) || 0;
+        const targetKey = String(target.rowKey || '').trim();
+        if (targetKey) {
+            if (targetRow > 0) {
+                const exactIdx = ghFiltered.findIndex(e => e.record.rowIndex === targetRow && e.record.rowKey === targetKey);
+                if (exactIdx !== -1) return exactIdx;
+            }
+            const keyIdx = ghFiltered.findIndex(e => e.record.rowKey === targetKey);
+            if (keyIdx !== -1) return keyIdx;
+        }
+        if (targetRow > 0) {
+            const rowIdx = ghFiltered.findIndex(e => e.record.rowIndex === targetRow);
+            if (rowIdx !== -1) return rowIdx;
+        }
+        return -1;
+    }
+
+    function consumeGhDeepLink() {
+        if (!pendingGhDeepLink || !ghRecords.length) return false;
+        const target = pendingGhDeepLink;
+        pendingGhDeepLink = null;
+
+        let pos = findGhFilteredPosByTarget(target);
+        if (pos === -1 && (ghState.keyword || ghState.memberQuery || ghState.status !== 'all')) {
+            resetGhFilters();
+            pos = findGhFilteredPosByTarget(target);
+        }
+        if (pos === -1) return false;
+
+        while (pos >= ghRendered && ghRendered < ghFiltered.length) {
+            renderNextGhBatch();
+        }
+        selectGhItem(pos);
+
+        const targetEl = document.querySelector(`#ghList [data-gh-pos="${pos}"]`);
+        if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+            setTimeout(() => {
+                try { targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+            }, 60);
+        }
+        return true;
+    }
+
     function filterByMember(name) {
         const input = document.getElementById('ghMemberInput');
         input.value = name || '';
@@ -1250,6 +1310,7 @@ window.PortalHistory = (function() {
     return {
         ensureGroupHistoryLoaded,
         ensureLeftHistoryLoaded,
+        setPendingDeepLink,
         toggleDesktopSplit,
         setGhViewMode,
         resetGhFilters,
