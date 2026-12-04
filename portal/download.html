@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#f0f4f3">
+    <title>L&gt;S 相簿批次下載</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="./js/api.js?v=20261202"></script>
+    <style>
+        :root {
+            --p-bg: #f0f4f3;
+            --p-surface: #ffffff;
+            --p-surface-tint: #f6f9f7;
+            --p-ink: #16221d;
+            --p-muted: #52635c;
+            --p-accent: #4a8c72;
+            --p-action: #3a6e59;
+            --p-action-hover: #2d5846;
+            --p-accent-soft: #e8f5e9;
+            --p-amber: #b45309;
+            --p-amber-soft: #fef3c7;
+            --p-danger: #c53030;
+            --p-danger-soft: #fef2f2;
+            --line: rgba(22, 34, 29, 0.11);
+            --font-sans: "Instrument Sans", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: "JetBrains Mono", monospace;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            background-color: var(--p-bg);
+            background-image:
+                radial-gradient(560px 360px at 8% 6%, rgba(74, 140, 114, 0.15), transparent 72%),
+                radial-gradient(500px 340px at 94% 12%, rgba(13, 148, 136, 0.11), transparent 72%);
+            color: var(--p-ink);
+            font-family: var(--font-sans);
+            line-height: 1.55;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding: 20px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+        }
+
+        .dl-card {
+            width: 100%;
+            max-width: 500px;
+            background: var(--p-surface);
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            padding: 24px 22px;
+            box-shadow: 0 18px 40px -24px rgba(22, 34, 29, 0.22);
+        }
+
+        .dl-brand {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 16px;
+            margin-bottom: 18px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .dl-brand-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .dl-logo {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            overflow: hidden;
+            flex-shrink: 0;
+            background: var(--p-accent-soft);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: var(--p-action);
+            font-size: 0.85rem;
+        }
+
+        .dl-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .dl-eyebrow {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            letter-spacing: 0.06em;
+            color: var(--p-muted);
+            text-transform: uppercase;
+        }
+
+        .dl-brand-name {
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: var(--p-ink);
+        }
+
+        .dl-pill {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: var(--p-accent-soft);
+            color: var(--p-action);
+            white-space: nowrap;
+        }
+
+        .dl-title {
+            margin: 0 0 6px;
+            font-size: 1.24rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            word-break: break-word;
+        }
+
+        .dl-sub {
+            margin: 0 0 18px;
+            font-size: 0.88rem;
+            color: var(--p-muted);
+        }
+
+        .dl-banner {
+            display: none;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 0.86rem;
+            line-height: 1.5;
+            margin-bottom: 16px;
+        }
+
+        .dl-banner.is-warn {
+            display: block;
+            background: var(--p-amber-soft);
+            color: #78350f;
+            border: 1px solid rgba(180, 83, 9, 0.25);
+        }
+
+        .dl-banner.is-error {
+            display: block;
+            background: var(--p-danger-soft);
+            color: #991b1b;
+            border: 1px solid rgba(197, 48, 48, 0.25);
+        }
+
+        .dl-progress-box {
+            padding: 16px;
+            border-radius: 14px;
+            background: var(--p-surface-tint);
+            border: 1px solid var(--line);
+            margin-bottom: 16px;
+        }
+
+        .dl-progress-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+
+        .dl-progress-pct {
+            font-family: var(--font-mono);
+            color: var(--p-action);
+            font-size: 0.86rem;
+        }
+
+        .dl-bar-track {
+            width: 100%;
+            height: 10px;
+            border-radius: 999px;
+            background: rgba(22, 34, 29, 0.09);
+            overflow: hidden;
+        }
+
+        .dl-bar-fill {
+            width: 0%;
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--p-accent), var(--p-action));
+            transition: width 220ms cubic-bezier(.2, .8, .2, 1);
+        }
+
+        .dl-progress-detail {
+            margin-top: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            color: var(--p-muted);
+            word-break: break-all;
+        }
+
+        .dl-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .dl-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            min-height: 46px;
+            padding: 11px 16px;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 0.94rem;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: background-color 140ms ease, transform 90ms ease, border-color 140ms ease;
+        }
+
+        .dl-btn:active {
+            transform: scale(0.985);
+        }
+
+        .dl-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .dl-btn--primary {
+            background: var(--p-action);
+            color: #ffffff;
+        }
+
+        .dl-btn--primary:hover:not(:disabled) {
+            background: var(--p-action-hover);
+        }
+
+        .dl-btn--secondary {
+            background: var(--p-surface);
+            color: var(--p-ink);
+            border-color: var(--line);
+        }
+
+        .dl-btn--secondary:hover:not(:disabled) {
+            background: var(--p-surface-tint);
+            border-color: rgba(22, 34, 29, 0.22);
+        }
+
+        .dl-note {
+            margin: 12px 0 0;
+            font-size: 0.8rem;
+            color: var(--p-muted);
+            text-align: center;
+        }
+
+        .dl-skipped-box {
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: var(--p-amber-soft);
+            border: 1px solid rgba(180, 83, 9, 0.22);
+            font-size: 0.84rem;
+            color: #78350f;
+        }
+
+        .dl-skipped-list, .dl-direct-list {
+            list-style: none;
+            margin: 8px 0 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .dl-skipped-item, .dl-direct-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.72);
+            font-size: 0.82rem;
+        }
+
+        .dl-item-name {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--p-ink);
+        }
+
+        .dl-item-link {
+            flex-shrink: 0;
+            font-weight: 700;
+            color: var(--p-action);
+            text-decoration: none;
+        }
+
+        .dl-direct-details {
+            margin-top: 16px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--p-surface-tint);
+            padding: 10px 12px;
+        }
+
+        .dl-direct-details summary {
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--p-muted);
+            user-select: none;
+        }
+
+        .dl-foot-links {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid var(--line);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: space-between;
+        }
+
+        .dl-foot-link {
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--p-action);
+            text-decoration: none;
+        }
+
+        .dl-foot-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+<main class="dl-card" role="main">
+    <div class="dl-brand">
+        <div class="dl-brand-left">
+            <div class="dl-logo">
+                <img src="https://obs.line-scdn.net/0hTp0LmYC8C18NNRtkYlJ0CF1oAD0-VxVULwEfOChdVgh7VjpTMi8tWiheVmYjfhN1OQMbSSlOCg8obj5iMTIhTnJlHgxgVjVudjgPRmlJIB98VSkIdw/f256x256" alt="L&gt;S" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode('L>S'))">
+            </div>
+            <div>
+                <div class="dl-eyebrow">DIRECT MULTI-PHOTO SAVE</div>
+                <div class="dl-brand-name">L&gt;S 相簿批次下載</div>
+            </div>
+        </div>
+        <span id="dlCountPill" class="dl-pill">準備中</span>
+    </div>
+
+    <h1 id="dlAlbumTitle" class="dl-title">載入下載清單...</h1>
+    <p id="dlSubtitle" class="dl-sub">直接於瀏覽器讀取多張原圖並一次儲存，免解壓 ZIP、也不會在 Google Drive 建立暫存檔。</p>
+
+    <div id="dlLineBanner" class="dl-banner"></div>
+    <div id="dlErrorBanner" class="dl-banner"></div>
+
+    <section id="dlProgressBox" class="dl-progress-box" aria-live="polite">
+        <div class="dl-progress-head">
+            <span id="dlStatusText">正在初始化...</span>
+            <span id="dlPctText" class="dl-progress-pct">0%</span>
+        </div>
+        <div class="dl-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="dlProgressBar">
+            <div id="dlBarFill" class="dl-bar-fill"></div>
+        </div>
+        <div id="dlDetailText" class="dl-progress-detail">準備連線讀取相片原檔...</div>
+    </section>
+
+    <div id="dlActions" class="dl-actions" style="display: none;">
+        <button type="button" id="dlShareBtn" class="dl-btn dl-btn--primary" style="display: none;">📲 一次儲存相片至相簿</button>
+        <button type="button" id="dlSeqBtn" class="dl-btn dl-btn--primary" style="display: none;">⬇️ 一次下載全部原圖</button>
+        <button type="button" id="dlRetryBtn" class="dl-btn dl-btn--secondary" style="display: none;">↻ 重新讀取相片</button>
+    </div>
+
+    <p id="dlDoneNote" class="dl-note" style="display: none;"></p>
+
+    <div id="dlSkippedBox" class="dl-skipped-box" style="display: none;"></div>
+
+    <details id="dlDirectDetails" class="dl-direct-details" style="display: none;">
+        <summary id="dlDirectSummary">📄 個別原圖單張下載清單</summary>
+        <ul id="dlDirectList" class="dl-direct-list"></ul>
+    </details>
+
+    <div class="dl-foot-links">
+        <a id="dlFolderLink" href="#" target="_blank" rel="noopener noreferrer" class="dl-foot-link" style="display: none;">📂 開啟 Drive 原資料夾 ↗</a>
+        <a href="../index.html#albums" class="dl-foot-link">← 返回 L&gt;S 入口網站</a>
+    </div>
+</main>
+
+<script>
+(function() {
+    const MAX_FILES = 20;
+    const CONCURRENCY = 3;
+    const SEQ_DOWNLOAD_DELAY_MS = 280;
+
+    const { callGasApi, escapeHtml, escapeHtmlAttr } = window.PortalApi || {};
+
+    let activeItems = []; // [{ id, name, mimeType, size, blobUrl, file }]
+    let currentParams = null;
+    let seqDownloading = false;
+
+    function isLineWebView() {
+        return /Line\//i.test(navigator.userAgent || '');
+    }
+
+    function isIOSDevice() {
+        const ua = navigator.userAgent || '';
+        return /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function formatBytes(bytes) {
+        const n = Number(bytes) || 0;
+        if (n < 1024) return n + ' B';
+        if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+        return (n / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function mimeToExt(mimeType) {
+        const m = String(mimeType || '').toLowerCase();
+        if (m.includes('png')) return '.png';
+        if (m.includes('webp')) return '.webp';
+        if (m.includes('gif')) return '.gif';
+        if (m.includes('heic')) return '.heic';
+        if (m.includes('heif')) return '.heif';
+        return '.jpg';
+    }
+
+    function sanitizeFileName(rawName, mimeType, usedNames, fallbackId) {
+        let fname = String(rawName || (fallbackId + mimeToExt(mimeType))).replace(/[\\/:*?"<>|]/g, '_').trim();
+        if (!fname) fname = fallbackId + mimeToExt(mimeType);
+        if (!/\.[a-zA-Z0-9]{2,5}$/.test(fname)) {
+            fname += mimeToExt(mimeType);
+        }
+        if (!usedNames.has(fname)) {
+            usedNames.add(fname);
+            return fname;
+        }
+        const dot = fname.lastIndexOf('.');
+        const base = dot > 0 ? fname.slice(0, dot) : fname;
+        const ext = dot > 0 ? fname.slice(dot) : mimeToExt(mimeType);
+        let idx = 2;
+        let candidate = `${base}_${idx}${ext}`;
+        while (usedNames.has(candidate)) {
+            idx++;
+            candidate = `${base}_${idx}${ext}`;
+        }
+        usedNames.add(candidate);
+        return candidate;
+    }
+
+    function base64ToUint8Array(base64) {
+        const bin = atob(base64);
+        const len = bin.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+            bytes[i] = bin.charCodeAt(i);
+        }
+        return bytes;
+    }
+
+    function canShareFiles(files) {
+        try {
+            return Boolean(
+                navigator.share &&
+                typeof navigator.canShare === 'function' &&
+                Array.isArray(files) &&
+                files.length > 0 &&
+                navigator.canShare({ files: files })
+            );
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function triggerBlobDownload(url, filename) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => a.remove(), 1200);
+    }
+
+    function revokeAllBlobUrls() {
+        activeItems.forEach(item => {
+            if (item && item.blobUrl) {
+                try { URL.revokeObjectURL(item.blobUrl); } catch (e) {}
+            }
+        });
+        activeItems = [];
+    }
+
+    async function downloadAllSequentially() {
+        if (seqDownloading || !activeItems.length) return;
+        seqDownloading = true;
+        const seqBtn = document.getElementById('dlSeqBtn');
+        const originalText = seqBtn ? seqBtn.textContent : '';
+        if (seqBtn) seqBtn.disabled = true;
+
+        try {
+            for (let i = 0; i < activeItems.length; i++) {
+                const item = activeItems[i];
+                if (seqBtn) {
+                    seqBtn.textContent = `⬇️ 正在下載 ${i + 1} / ${activeItems.length} 張...`;
+                }
+                triggerBlobDownload(item.blobUrl, item.name);
+                if (i < activeItems.length - 1) {
+                    await new Promise(r => setTimeout(r, SEQ_DOWNLOAD_DELAY_MS));
+                }
+            }
+        } finally {
+            seqDownloading = false;
+            if (seqBtn) {
+                seqBtn.disabled = false;
+                seqBtn.textContent = originalText;
+            }
+        }
+    }
+
+    function setProgress(pct, statusText, detailText) {
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        const barFill = document.getElementById('dlBarFill');
+        const barEl = document.getElementById('dlProgressBar');
+        const pctEl = document.getElementById('dlPctText');
+        const statusEl = document.getElementById('dlStatusText');
+        const detailEl = document.getElementById('dlDetailText');
+        if (barFill) barFill.style.width = clamped + '%';
+        if (barEl) barEl.setAttribute('aria-valuenow', String(clamped));
+        if (pctEl) pctEl.textContent = clamped + '%';
+        if (statusEl && statusText !== undefined) statusEl.textContent = statusText;
+        if (detailEl && detailText !== undefined) detailEl.textContent = detailText;
+    }
+
+    function showError(msg, allowRetry) {
+        const errEl = document.getElementById('dlErrorBanner');
+        const actionsEl = document.getElementById('dlActions');
+        const retryBtn = document.getElementById('dlRetryBtn');
+        const seqBtn = document.getElementById('dlSeqBtn');
+        const shareBtn = document.getElementById('dlShareBtn');
+        if (errEl) {
+            errEl.className = 'dl-banner is-error';
+            errEl.textContent = msg;
+        }
+        if (actionsEl) actionsEl.style.display = allowRetry ? 'flex' : 'none';
+        if (seqBtn) seqBtn.style.display = 'none';
+        if (shareBtn) shareBtn.style.display = 'none';
+        if (retryBtn) retryBtn.style.display = allowRetry ? 'inline-flex' : 'none';
+    }
+
+    function parseQuery() {
+        const sp = new URLSearchParams(window.location.search);
+        const rawIds = String(sp.get('ids') || '').split(',');
+        const ids = [];
+        const seen = new Set();
+        for (let i = 0; i < rawIds.length && ids.length < MAX_FILES; i++) {
+            const clean = rawIds[i].trim();
+            if (/^[a-zA-Z0-9_-]{10,}$/.test(clean) && !seen.has(clean)) {
+                seen.add(clean);
+                ids.push(clean);
+            }
+        }
+        const albumName = String(sp.get('album') || 'LS_Album').trim() || 'LS_Album';
+        const rawFolder = String(sp.get('folder') || '').trim();
+        const folderId = /^[a-zA-Z0-9_-]{10,}$/.test(rawFolder) ? rawFolder : '';
+        return { ids, albumName, folderId };
+    }
+
+    function fetchSingleBlobOnce(fileId) {
+        return new Promise((resolve, reject) => {
+            callGasApi('groupHistory', 'getAlbumFileBlob', { fileId: fileId }, res => {
+                if (res && res.success && res.base64) {
+                    resolve(res);
+                } else {
+                    reject(new Error((res && res.error) || '無法讀取原檔'));
+                }
+            }, err => {
+                reject(new Error(String(err || '網路連線失敗')));
+            }, { preferGet: true });
+        });
+    }
+
+    async function fetchSingleBlobWithRetry(fileId) {
+        try {
+            return await fetchSingleBlobOnce(fileId);
+        } catch (firstErr) {
+            if (/12MB|僅支援圖片|無效/.test(firstErr.message || '')) {
+                throw firstErr;
+            }
+            await new Promise(r => setTimeout(r, 450));
+            return await fetchSingleBlobOnce(fileId);
+        }
+    }
+
+    function renderDirectList(items) {
+        const detailsEl = document.getElementById('dlDirectDetails');
+        const summaryEl = document.getElementById('dlDirectSummary');
+        const listEl = document.getElementById('dlDirectList');
+        if (!detailsEl || !listEl || !items.length) return;
+        if (summaryEl) summaryEl.textContent = `📄 個別原圖單張下載清單（共 ${items.length} 張）`;
+        listEl.innerHTML = items.map((item, idx) => {
+            const href = item.blobUrl || ('https://drive.google.com/uc?export=download&id=' + encodeURIComponent(item.id));
+            const dlAttr = item.blobUrl ? ` download="${escapeHtmlAttr(item.name)}"` : ' target="_blank" rel="noopener noreferrer"';
+            const label = item.name || (`相片_${idx + 1}`);
+            return `<li class="dl-direct-item">
+                <span class="dl-item-name">${escapeHtml(label)}</span>
+                <a class="dl-item-link" href="${escapeHtmlAttr(href)}"${dlAttr}>單張下載 ↓</a>
+            </li>`;
+        }).join('');
+        detailsEl.style.display = 'block';
+    }
+
+    function renderSkippedList(skipped) {
+        const box = document.getElementById('dlSkippedBox');
+        if (!box) return;
+        if (!skipped.length) {
+            box.style.display = 'none';
+            box.innerHTML = '';
+            return;
+        }
+        const rows = skipped.map((s, idx) => {
+            const url = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(s.id);
+            const label = s.name || (`檔案 #${idx + 1}`);
+            return `<li class="dl-skipped-item">
+                <span class="dl-item-name">${escapeHtml(label)}（${escapeHtml(s.reason)}）</span>
+                <a class="dl-item-link" href="${escapeHtmlAttr(url)}" target="_blank" rel="noopener noreferrer">原檔下載 ↗</a>
+            </li>`;
+        }).join('');
+        box.innerHTML = `<div><strong>⚠️ 有 ${skipped.length} 張相片未自動載入（可點擊右側直接單張下載）：</strong></div>
+            <ul class="dl-skipped-list">${rows}</ul>`;
+        box.style.display = 'block';
+    }
+
+    async function runBatchFetch() {
+        revokeAllBlobUrls();
+
+        const errEl = document.getElementById('dlErrorBanner');
+        const actionsEl = document.getElementById('dlActions');
+        const noteEl = document.getElementById('dlDoneNote');
+        const skippedBox = document.getElementById('dlSkippedBox');
+
+        if (errEl) {
+            errEl.className = 'dl-banner';
+            errEl.textContent = '';
+        }
+        if (actionsEl) actionsEl.style.display = 'none';
+        if (noteEl) noteEl.style.display = 'none';
+        if (skippedBox) skippedBox.style.display = 'none';
+
+        if (!callGasApi) {
+            showError('API 模組尚未載入，請重新整理頁面。', true);
+            return;
+        }
+
+        const { ids } = currentParams;
+        const total = ids.length;
+        const results = new Array(total);
+        let completed = 0;
+        let nextIdx = 0;
+
+        setProgress(4, `正在讀取原圖 0 / ${total} 張...`, '以純唯讀方式讀取原圖（免壓縮 ZIP、不寫入 Google Drive）');
+
+        async function worker() {
+            while (nextIdx < total) {
+                const idx = nextIdx++;
+                const fid = ids[idx];
+                try {
+                    const data = await fetchSingleBlobWithRetry(fid);
+                    results[idx] = { ok: true, id: fid, data: data };
+                } catch (err) {
+                    results[idx] = { ok: false, id: fid, error: err && err.message ? err.message : '讀取失敗' };
+                }
+                completed++;
+                const pct = Math.round((completed / total) * 92) + 4;
+                const latestName = (results[idx].ok && results[idx].data && results[idx].data.name)
+                    ? results[idx].data.name
+                    : `第 ${completed} 張`;
+                setProgress(pct, `正在讀取原圖 ${completed} / ${total} 張...`, `已完成：${latestName}`);
+            }
+        }
+
+        const workers = [];
+        const poolSize = Math.min(CONCURRENCY, total);
+        for (let w = 0; w < poolSize; w++) {
+            workers.push(worker());
+        }
+        await Promise.all(workers);
+
+        const usedNames = new Set();
+        const readyItems = [];
+        const directItems = [];
+        const skipped = [];
+        let totalBytes = 0;
+
+        for (let i = 0; i < results.length; i++) {
+            const r = results[i];
+            if (!r || !r.ok) {
+                skipped.push({ id: ids[i], name: '', reason: (r && r.error) || '讀取失敗' });
+                directItems.push({ id: ids[i], name: `相片_${i + 1}`, blobUrl: '' });
+                continue;
+            }
+            const d = r.data;
+            const fname = sanitizeFileName(d.name, d.mimeType, usedNames, d.id);
+            const bytes = base64ToUint8Array(d.base64);
+            const mime = d.mimeType || 'image/jpeg';
+            const blob = new Blob([bytes], { type: mime });
+            const blobUrl = URL.createObjectURL(blob);
+            let fileObj = null;
+            try {
+                fileObj = new File([bytes], fname, { type: mime });
+            } catch (e) {}
+
+            totalBytes += bytes.byteLength;
+            const entry = {
+                id: d.id,
+                name: fname,
+                mimeType: mime,
+                size: bytes.byteLength,
+                blobUrl: blobUrl,
+                file: fileObj
+            };
+            readyItems.push(entry);
+            directItems.push(entry);
+        }
+
+        activeItems = readyItems;
+        renderDirectList(directItems);
+        renderSkippedList(skipped);
+
+        if (activeItems.length === 0) {
+            setProgress(0, '無法取得可下載的相片', '請點擊下方清單單張下載，或直接開啟 Drive 原資料夾');
+            showError('所有勾選的相片皆超過 12MB 上限或無法讀取，請改用下方單張下載清單或開啟 Drive 原資料夾。', true);
+            return;
+        }
+
+        const readyCount = activeItems.length;
+        const sizeLabel = formatBytes(totalBytes);
+        const imageFiles = activeItems.map(x => x.file).filter(Boolean);
+        const shareSupported = canShareFiles(imageFiles);
+        const isIOS = isIOSDevice();
+
+        setProgress(100, `原圖準備完成（${readyCount} 張 · ${sizeLabel}）`, '免解壓 ZIP，可直接一次儲存全部原圖');
+
+        const shareBtn = document.getElementById('dlShareBtn');
+        const seqBtn = document.getElementById('dlSeqBtn');
+        const retryBtn = document.getElementById('dlRetryBtn');
+
+        if (actionsEl) actionsEl.style.display = 'flex';
+        if (retryBtn) retryBtn.style.display = 'none';
+
+        if (shareBtn && seqBtn) {
+            if (shareSupported && isIOS) {
+                // iPhone / iPad：Web Share「儲存 N 張影像」直接存進蘋果照片 App
+                shareBtn.style.display = 'inline-flex';
+                shareBtn.className = 'dl-btn dl-btn--primary';
+                shareBtn.textContent = `📲 一次儲存 ${readyCount} 張相片至相簿`;
+                seqBtn.style.display = 'inline-flex';
+                seqBtn.className = 'dl-btn dl-btn--secondary';
+                seqBtn.textContent = `⬇️ 改以逐張下載原圖（${readyCount} 張）`;
+            } else if (shareSupported) {
+                // Android 等支援分享的外部瀏覽器：主推直接多張原圖下載到手機下載/相簿資料夾，同時提供系統分享
+                seqBtn.style.display = 'inline-flex';
+                seqBtn.className = 'dl-btn dl-btn--primary';
+                seqBtn.textContent = `⬇️ 一次下載 ${readyCount} 張原圖（${sizeLabel}）`;
+                shareBtn.style.display = 'inline-flex';
+                shareBtn.className = 'dl-btn dl-btn--secondary';
+                shareBtn.textContent = `📲 透過系統分享 ${readyCount} 張相片`;
+            } else {
+                // 桌機等一般瀏覽器：直接依序下載全部原圖
+                shareBtn.style.display = 'none';
+                seqBtn.style.display = 'inline-flex';
+                seqBtn.className = 'dl-btn dl-btn--primary';
+                seqBtn.textContent = `⬇️ 重新下載全部 ${readyCount} 張原圖（${sizeLabel}）`;
+            }
+        }
+
+        if (noteEl) {
+            noteEl.style.display = 'block';
+            if (isLineWebView()) {
+                noteEl.textContent = 'LINE 內建瀏覽器可能會封鎖本機下載，若點擊無反應請點右上角「⋯」改以系統瀏覽器開啟。';
+            } else if (shareSupported && isIOS) {
+                noteEl.textContent = `點選上方按鈕後選擇「儲存 ${readyCount} 張影像」，即可免解壓直接存入照片 App。`;
+            } else if (shareSupported) {
+                noteEl.textContent = '若瀏覽器詢問「允許下載多個檔案」，請點選「允許」即可一次存完所有原圖。';
+            } else {
+                noteEl.textContent = '已自動開始逐張下載原圖；若瀏覽器詢問「允許下載多個檔案」，請點選「允許」。';
+            }
+        }
+
+        // 桌機與非 iOS 且不需等候分享手勢的外部瀏覽器：自動開始依序下載原圖
+        if (!shareSupported && !isLineWebView()) {
+            downloadAllSequentially();
+        }
+    }
+
+    function init() {
+        currentParams = parseQuery();
+        const titleEl = document.getElementById('dlAlbumTitle');
+        const countPill = document.getElementById('dlCountPill');
+        const folderLink = document.getElementById('dlFolderLink');
+        const lineBanner = document.getElementById('dlLineBanner');
+
+        if (titleEl) titleEl.textContent = currentParams.albumName;
+        if (countPill) countPill.textContent = `共 ${currentParams.ids.length} 張`;
+
+        if (folderLink && currentParams.folderId) {
+            folderLink.href = 'https://drive.google.com/drive/folders/' + encodeURIComponent(currentParams.folderId) + '?usp=drive_link';
+            folderLink.style.display = 'inline-flex';
+        }
+
+        if (isLineWebView() && lineBanner) {
+            lineBanner.className = 'dl-banner is-warn';
+            lineBanner.innerHTML = '<strong>提醒：</strong>偵測到目前仍在 LINE 內建瀏覽器，LINE 會限制本機檔案下載。若點擊無反應，請點右上角 <strong>「⋯」→「以預設瀏覽器開啟」</strong>（Safari / Chrome）。';
+        }
+
+        const seqBtn = document.getElementById('dlSeqBtn');
+        const shareBtn = document.getElementById('dlShareBtn');
+        const retryBtn = document.getElementById('dlRetryBtn');
+
+        if (seqBtn) {
+            seqBtn.addEventListener('click', () => {
+                downloadAllSequentially();
+            });
+        }
+
+        if (shareBtn) {
+            shareBtn.addEventListener('click', async () => {
+                const imageFiles = activeItems.map(x => x.file).filter(Boolean);
+                if (!imageFiles.length || !canShareFiles(imageFiles)) {
+                    downloadAllSequentially();
+                    return;
+                }
+                shareBtn.disabled = true;
+                try {
+                    await navigator.share({
+                        files: imageFiles,
+                        title: currentParams.albumName
+                    });
+                } catch (err) {
+                    if (err && err.name !== 'AbortError') {
+                        downloadAllSequentially();
+                    }
+                } finally {
+                    shareBtn.disabled = false;
+                }
+            });
+        }
+
+        if (retryBtn) {
+            retryBtn.addEventListener('click', () => {
+                runBatchFetch();
+            });
+        }
+
+        window.addEventListener('pagehide', revokeAllBlobUrls);
+        window.addEventListener('beforeunload', revokeAllBlobUrls);
+
+        if (!currentParams.ids.length) {
+            setProgress(0, '找不到欲下載的相片清單', '請從 L>S 入口網站相簿頁重新勾選相片');
+            showError('網址缺少有效的相片 ID，請返回入口網站重新勾選欲下載的相片。', false);
+            return;
+        }
+
+        runBatchFetch();
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+</body>
+</html>
