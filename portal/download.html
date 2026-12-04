@@ -132,17 +132,11 @@
         }
 
         .dl-title {
-            margin: 0 0 6px;
+            margin: 0 0 16px;
             font-size: 1.24rem;
             font-weight: 700;
             letter-spacing: -0.01em;
             word-break: break-word;
-        }
-
-        .dl-sub {
-            margin: 0 0 18px;
-            font-size: 0.88rem;
-            color: var(--p-muted);
         }
 
         .dl-banner {
@@ -375,7 +369,6 @@
     </div>
 
     <h1 id="dlAlbumTitle" class="dl-title">載入下載清單...</h1>
-    <p id="dlSubtitle" class="dl-sub">直接於瀏覽器讀取多張原圖並一次儲存，免解壓 ZIP、也不會在 Google Drive 建立暫存檔。</p>
 
     <div id="dlLineBanner" class="dl-banner"></div>
     <div id="dlErrorBanner" class="dl-banner"></div>
@@ -407,7 +400,6 @@
     </details>
 
     <div class="dl-foot-links">
-        <a id="dlFolderLink" href="#" target="_blank" rel="noopener noreferrer" class="dl-foot-link" style="display: none;">📂 開啟 Drive 原資料夾 ↗</a>
         <a href="../index.html#albums" class="dl-foot-link">← 返回 L&gt;S 入口網站</a>
     </div>
 </main>
@@ -586,9 +578,7 @@
             }
         }
         const albumName = String(sp.get('album') || 'LS_Album').trim() || 'LS_Album';
-        const rawFolder = String(sp.get('folder') || '').trim();
-        const folderId = /^[a-zA-Z0-9_-]{10,}$/.test(rawFolder) ? rawFolder : '';
-        return { ids, albumName, folderId };
+        return { ids, albumName };
     }
 
     function fetchSingleBlobOnce(fileId) {
@@ -683,7 +673,7 @@
         let completed = 0;
         let nextIdx = 0;
 
-        setProgress(4, `正在讀取原圖 0 / ${total} 張...`, '以純唯讀方式讀取原圖（免壓縮 ZIP、不寫入 Google Drive）');
+        setProgress(4, `正在讀取原圖 0 / ${total} 張...`, '準備讀取相片原檔...');
 
         async function worker() {
             while (nextIdx < total) {
@@ -753,8 +743,8 @@
         renderSkippedList(skipped);
 
         if (activeItems.length === 0) {
-            setProgress(0, '無法取得可下載的相片', '請點擊下方清單單張下載，或直接開啟 Drive 原資料夾');
-            showError('所有勾選的相片皆超過 12MB 上限或無法讀取，請改用下方單張下載清單或開啟 Drive 原資料夾。', true);
+            setProgress(0, '無法取得可下載的相片', '請點擊下方清單單張下載');
+            showError('所有勾選的相片皆超過 12MB 上限或無法讀取，請改用下方單張下載清單。', true);
             return;
         }
 
@@ -822,16 +812,10 @@
         currentParams = parseQuery();
         const titleEl = document.getElementById('dlAlbumTitle');
         const countPill = document.getElementById('dlCountPill');
-        const folderLink = document.getElementById('dlFolderLink');
         const lineBanner = document.getElementById('dlLineBanner');
 
         if (titleEl) titleEl.textContent = currentParams.albumName;
         if (countPill) countPill.textContent = `共 ${currentParams.ids.length} 張`;
-
-        if (folderLink && currentParams.folderId) {
-            folderLink.href = 'https://drive.google.com/drive/folders/' + encodeURIComponent(currentParams.folderId) + '?usp=drive_link';
-            folderLink.style.display = 'inline-flex';
-        }
 
         if (isLineWebView() && lineBanner) {
             lineBanner.className = 'dl-banner is-warn';
